@@ -76,3 +76,20 @@ A seta parte da ADR que declara a relação e aponta para a ADR alvo. Cada rela�
 - **amends**: a ADR de origem altera parte da decisão de destino, que continua vigente.
 - **depends on**: a decisão de origem pressupõe a de destino.
 - **relates to**: relação de assunto, sem substituição nem dependência.
+
+## Candidatos avaliados que não viraram ADR
+
+Cada linha traz a evidência verificada no repositório e o critério que falha entre os três: **estrutural** (afeta a forma do sistema), **evidente** (a decisão e o motivo estão registrados) e **estável** (permaneceu no HEAD). Os hashes foram conferidos com `git show`.
+
+| Candidato | Evidência | Critério que falha | Justificativa |
+| --- | --- | --- | --- |
+| Evento `AgendamentoStatusAlterado` com listeners | `8aad4ed` (2022-10-04, cria o evento), `9c5c3ab` (2022-10-06, listener de log), `3f24942` (2023-11-14, listener da lista de espera); `app/Providers/EventServiceProvider.php:24-27` | evidente (e estrutural só em alcance local) | O mecanismo de eventos do Laravel é usado em um único ponto, o modelo `Agendamento`. Nenhum Slack, ata ou e-mail em `contexto/` cita o evento ou o motivo de usá-lo, então não há registro da decisão. |
+| Sentry para erros | `2bc64ae` (2019-09-10, adiciona `sentry/sentry-laravel` e `config/sentry.php`); `docs/postmortems/2022-04-12-deploy-travado.md:31` e `:65` | estrutural | O commit tem só a mensagem "sentry". O postmortem lista a ferramenta e registra que detectou o problema (seção "O que funcionou"), sem apresentar alternativas nem discussão. É uma ferramenta de observabilidade plugada no `Handler`, sem efeito na forma do sistema. |
+| POC de busca com Scout e Meilisearch | `a08461f` (2023-05-16), revertido por `c99efbb`, `307e564` e `a9de541` (2023-06-06); Slack `contexto/slack/geral.md:66-81` | estável | O combinado no Slack era testar por duas semanas; o POC ficou no código de 2023-05-16 a 2023-06-06 e foi revertido; o Slack (linha 77) cita o custo de mais um serviço para manter. Não existe no HEAD. |
+| Pint no lugar do php-cs-fixer | `d179407` (2023-01-10); Slack `contexto/slack/geral.md:49` | estrutural | Troca de formatador de código, sem efeito na arquitetura do sistema em execução. |
+| Upgrades de Laravel, PHP e Postgres | `40d1dc9` (2023-07-11, Laravel 10 e PHP 8.2), `c83bd4a` (2024-05-14, imagem `postgres:16-alpine`) | estrutural | Atualizam versões de tecnologias já adotadas (Laravel, PHP, PostgreSQL); a adoção do Laravel está na ADR-001 (que registra o motivo do Postgres como Needs Input) e a infraestrutura na ADR-009. |
+| Ajuste de timeout, tries e backoff dos jobs | `83763e2` (2024-03-12); Slack `contexto/slack/arquitetura.md:162-166` | estrutural | Ajuste de parâmetros de `EnviarLembreteAgendamento` e do worker após um incidente com o provedor de SMS. A fila e o worker já estão na ADR-005. |
+| Correção do fuso dos lembretes | `81c9949` (2022-11-08); Slack `contexto/slack/geral.md:25-37` | estrutural | Correção de bug: o "agora" passou a ser calculado em PHP no fuso de cada clínica. Não muda a arquitetura. |
+| Feriados em configuração | `20ed8e7` (2019-10-16, `config/feriados.php`) | estrutural | Regra de negócio da agenda, sem efeito na forma do sistema. |
+| Log diário e depois stderr | `abd9fdd` (2019-08-20, `LOG_CHANNEL=daily`), `69b2887` (2021-05-11, `LOG_CHANNEL=stderr` no mesmo commit que mexe em `TrustProxies`) | estrutural | Configuração operacional de `.env.example`, sem registro de motivo em `contexto/`. |
+| "Próximos passos" de GraphQL e microsserviço | `docs/ARQUITETURA.md:69-70`, adicionado em `fd9a487` (2019-06-14) | evidente (e estável) | São intenções de um documento. Nenhum commit adiciona GraphQL (`git log --all -i -S graphql` só retorna `fd9a487`), e nenhuma fonte registra a decisão de adotá-los. |
