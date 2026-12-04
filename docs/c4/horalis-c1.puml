@@ -1,0 +1,32 @@
+@startuml horalis-c1
+!include <C4/C4_Context>
+
+title Horalis - Diagrama de contexto (C4 nivel 1)
+
+Person(recepcao, "Recepção", "Usuário do painel da clínica com papel recepcao (app/Models/User.php).")
+Person(profissional, "Profissional", "Usuário do painel da clínica com papel profissional (app/Models/User.php).")
+Person(admin, "Administrador da clínica", "Usuário do painel com papel admin (app/Models/User.php). Rotas e controllers não distinguem permissões por papel.")
+Person(paciente, "Paciente", "Consulta horários, marca e cancela consultas pelo app e recebe lembretes por WhatsApp ou SMS.")
+
+System(horalis, "Horalis", "Monólito Laravel com painel web (Blade) e API REST /api/v1. Agendamento multiclínica com lembretes automáticos.")
+
+System_Ext(app_paciente, "App do paciente", "Cliente da API REST usado pelo paciente; não faz parte deste repositório.")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Canal principal de envio dos lembretes.")
+System_Ext(twilio, "Twilio SMS", "Canal de fallback: envia o lembrete por SMS quando o WhatsApp não é usado ou falha.")
+System_Ext(s3, "Amazon S3", "Armazena os anexos dos agendamentos.")
+System_Ext(sentry, "Sentry", "Recebe as exceções não tratadas da aplicação.")
+
+Rel(recepcao, horalis, "Usa agenda, agendamentos, pacientes e anexos", "Painel web (Blade), sessão")
+Rel(profissional, horalis, "Usa o painel da clínica", "Painel web (Blade), sessão")
+Rel(admin, horalis, "Acessa o painel da clínica", "Painel web (Blade), sessão")
+Rel(paciente, app_paciente, "Usa para ver horários e gerenciar consultas")
+Rel(app_paciente, horalis, "Autentica, consulta horários, marca e cancela agendamentos", "API REST /api/v1, JSON, token Sanctum")
+Rel(horalis, whatsapp, "Envia lembrete de agendamento", "HTTPS, Graph API")
+Rel(horalis, twilio, "Envia lembrete por SMS (fallback)", "HTTPS, API REST do Twilio")
+Rel(horalis, s3, "Grava anexos e gera URL temporária de download", "S3 API (Flysystem), URL pré-assinada de 10 min")
+Rel(horalis, sentry, "Reporta exceções não tratadas", "SDK Sentry")
+Rel(whatsapp, paciente, "Entrega o lembrete", "WhatsApp")
+Rel(twilio, paciente, "Entrega o lembrete", "SMS")
+
+SHOW_LEGEND()
+@enduml
