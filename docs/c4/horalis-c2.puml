@@ -1,0 +1,71 @@
+@startuml horalis-c2
+!include <C4/C4_Container>
+
+title Horalis - Diagrama de containers (C4 nivel 2)
+
+Person(recepcao, "Recepção", "Usuário do painel da clínica com papel recepcao.")
+Person(profissional, "Profissional", "Usuário do painel da clínica com papel profissional.")
+Person(admin, "Administrador da clínica", "Usuário do painel com papel admin.")
+Person(paciente, "Paciente", "Usa o app do paciente e recebe lembretes por WhatsApp ou SMS.")
+
+System_Ext(app_paciente, "App do paciente", "Cliente da API REST; não faz parte deste repositório.")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Canal principal de envio dos lembretes.")
+System_Ext(twilio, "Twilio SMS", "Canal de fallback dos lembretes.")
+System_Ext(sentry, "Sentry", "Recebe as exceções não tratadas.")
+System_Ext(s3, "Amazon S3", "Em produção, guarda os anexos dos agendamentos.")
+
+System_Boundary(horalis, "Horalis") {
+    Container(nginx, "Balanceador / servidor web", "nginx 1.27 (dev)", "Serviço nginx do compose, porta 8080: serve public/ e repassa os .php ao app por FastCGI. Em produção é um balanceador de carga na frente de duas instâncias.")
+    Container(app, "Aplicação web", "PHP 8.2-FPM, Laravel 10", "Serviço app do compose. Painel Blade e API REST /api/v1 no mesmo código. Na subida roda migrate e db:seed.")
+    Container(worker, "Worker de filas", "php artisan queue:work", "Serviço worker do compose. Consome as filas notificacoes e default e executa EnviarLembreteAgendamento.")
+    Container(scheduler, "Scheduler", "php artisan schedule:work", "Serviço scheduler do compose. Executa lembretes:enfileirar a cada 10 minutos.")
+    ContainerDb(postgres, "Banco de dados", "Postgres 16 (RDS em produção)", "Serviço postgres do compose. Schema único public com tenant_id.")
+    ContainerQueue(redis, "Redis", "Redis 7.2 (ElastiCache em produção)", "Serviço redis do compose. Fila de jobs, sessões do painel e cache.")
+    ContainerDb(s3mock, "s3mock (somente dev)", "adobe/s3mock, serviço s3 do compose", "Substituto local do Amazon S3. Bucket horalis-anexos com os anexos dos agendamentos.")
+}
+
+Rel(recepcao, nginx, "Usa agenda, agendamentos, pacientes e anexos", "HTTPS")
+Rel(profissional, nginx, "Usa o painel da clínica", "HTTPS")
+Rel(admin, nginx, "Acessa o painel da clínica", "HTTPS")
+Rel(app_paciente, nginx, "Autentica, consulta horários, marca e cancela agendamentos", "HTTPS, API REST /api/v1, JSON, token Sanctum")
+Rel(nginx, app, "Repassa as requisições PHP", "FastCGI")
+Rel(recepcao, s3, "Baixa anexo pelo redirecionamento do painel (produção)", "HTTPS, URL pré-assinada de 10 min")
+Rel(recepcao, s3mock, "Baixa anexo pelo redirecionamento do painel (dev)", "HTTP, URL pré-assinada de 10 min")
+
+Rel(app, postgres, "Lê e grava dados das clínicas", "SQL/TCP 5432")
+Rel(app, redis, "Sessões do painel, cache e enfileiramento de jobs", "RESP/TCP 6379")
+Rel(app, s3, "Grava anexos e gera a URL temporária de download (produção)", "HTTPS, S3 API (Flysystem)")
+Rel(app, s3mock, "Grava anexos e gera a URL temporária de download (dev)", "HTTP, S3 API (Flysystem)")
+Rel(app, sentry, "Reporta exceções", "HTTPS, SDK Sentry")
+
+Rel(scheduler, postgres, "Consulta clínicas e agendamentos a lembrar", "SQL/TCP 5432")
+Rel(scheduler, redis, "Despacha jobs e grava chave de deduplicação", "RESP/TCP 6379")
+Rel(worker, redis, "Consome jobs das filas notificacoes e default", "RESP/TCP 6379")
+Rel(worker, postgres, "Relê o agendamento e grava lembrete_enviado_em", "SQL/TCP 5432")
+Rel(worker, whatsapp, "Envia lembrete de agendamento", "HTTPS, Graph API")
+Rel(worker, twilio, "Envia lembrete por SMS (fallback)", "HTTPS, API REST do Twilio")
+Rel(worker, sentry, "Reporta exceções dos jobs", "HTTPS, SDK Sentry")
+
+Rel(whatsapp, paciente, "Entrega o lembrete", "WhatsApp")
+Rel(twilio, paciente, "Entrega o lembrete", "SMS")
+
+note bottom of s3mock
+  Em produção o destino dos anexos é o Amazon S3 (externo, como no C1);
+  o s3mock existe só no dev, e as relações marcadas (dev) usam HTTP.
+end note
+
+note bottom of nginx
+  Inferido, sem descrição de produção: HTTPS na borda e para o S3,
+  nginx por instância, scheduler em contêiner próprio e worker
+  reportando ao Sentry pelo mesmo handler do app.
+end note
+
+Lay_D(nginx, app)
+Lay_D(app, postgres)
+Lay_R(postgres, redis)
+Lay_R(s3mock, postgres)
+Lay_R(app, scheduler)
+Lay_R(scheduler, worker)
+
+SHOW_LEGEND()
+@enduml
