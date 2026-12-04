@@ -26,7 +26,7 @@ Construir o Horalis como um monólito em PHP com Laravel, com as telas renderiza
 
 ### Positivas
 
-- Um único projeto, sem manter API e front separados, que a ata aponta como inviável no prazo de três meses (linha 39).
+- Um único projeto, sem manter API e front separados, para os quais, segundo a ata, com três meses de prazo "não há espaço" (linha 39).
 - O time trabalha com a stack que domina (ata, linha 38).
 
 ### Negativas

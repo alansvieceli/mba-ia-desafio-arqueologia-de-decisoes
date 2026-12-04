@@ -31,7 +31,7 @@ Esta decisão foi substituída pela [ADR-009](ADR-009-migracao-para-aws.md). No 
 
 - O Postgres divide a VPS com o restante da pilha: "o Postgres, que já fica apertado na VPS de tarde" (Rafael, Slack #arquitetura, 2020-02-12, `contexto/slack/arquitetura.md`, linha 25).
 - O SMTP da VPS foi citado como lento: "o smtp da VPS fica lento de tarde" (Juliana, 2020-02-11, linha 16).
-- O disco da VPS estava em 85% em 2020-05-06; Rafael respondeu que havia "dump velho" lá, limpou, e o disco foi a 52% (linhas 68 a 71).
+- O disco da VPS estava em 85% em 2020-05-06; Rafael respondeu que havia "dump velho" lá e que limparia no mesmo dia (linhas 68 a 70), e em 2020-05-11 informou "52% agora" (linha 71).
 - O deploy coloca a aplicação em manutenção com `php artisan down` enquanto roda as migrations (`scripts/deploy.sh`, `48fa4b5`).
 
 ## Needs Input

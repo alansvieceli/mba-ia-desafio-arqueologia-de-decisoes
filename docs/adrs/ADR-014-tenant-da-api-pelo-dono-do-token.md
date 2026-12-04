@@ -56,7 +56,7 @@ O que o código mostra:
 
 ## Evidências
 
-- Critério da data: a Data é a do `9356b12` (2022-07-12 14:45 -0300), o primeiro e único registro da troca para o dono do token e o último commit que a implementa. A ata de 2022-05-20 (linhas 52 e 81) cita "do token, na API" como intenção, mas o commit `827b1b7` (2022-06-28) implementou o cabeçalho; a troca para o dono do token só aparece em `9356b12`. Não há conversa nem documento sobre ela.
+- Critério da data: a Data é a do `9356b12` (2022-07-12 14:45 -0300), o único registro em commit da troca para o dono do token e o último commit que a implementa. A ata de 2022-05-20 (linhas 52 e 81) cita "do token, na API" como intenção, mas o commit `827b1b7` (2022-06-28) implementou o cabeçalho; a troca para o dono do token só aparece em `9356b12`. Não há conversa nem documento sobre ela.
 - Commits: `827b1b7` (2022-06-28), `9356b12` (2022-07-12).
 - Slack #arquitetura: `contexto/slack/arquitetura.md`, linhas 94 e 95.
 - Ata: `contexto/atas/2022-05-20-reuniao-tenancy.md`, linhas 52 e 81.

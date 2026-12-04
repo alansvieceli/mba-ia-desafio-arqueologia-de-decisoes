@@ -31,7 +31,7 @@ No código, em ordem de data:
 
 ### Positivas
 
-- O job deixa de depender do e-mail: um novo canal, como o WhatsApp, entra como mais uma implementação de `CanalLembrete` (Rafael, linhas 56 e 57).
+- O job deixa de depender do e-mail: um novo canal, como o WhatsApp, entra como mais uma implementação de `CanalLembrete` (Rafael, linhas 56 e 57). No código, `WhatsAppCloud` passou a implementar `CanalLembrete` em `174d1ba` e `16d93d2` troca o canal único da configuração por uma lista com WhatsApp e SMS.
 - O SMS entrou em produção nas 3 clínicas parceiras em 2020-03-16, com o restante na semana seguinte "se não aparecer problema" (Marcos, linha 65).
 
 ### Negativas
