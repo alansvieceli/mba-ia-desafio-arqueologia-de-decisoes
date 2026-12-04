@@ -1,0 +1,79 @@
+@startuml horalis-c3
+!include <C4/C4_Component>
+
+title Horalis - Diagrama de componentes da aplicação (C4 nivel 3)
+
+Container(nginx, "Balanceador / servidor web", "nginx 1.27 (dev)", "Repassa os .php ao app por FastCGI.")
+Container(scheduler, "Scheduler", "php artisan schedule:work", "Executa lembretes:enfileirar a cada 10 minutos.")
+Container(worker, "Worker de filas", "php artisan queue:work", "Consome as filas notificacoes e default.")
+ContainerDb(postgres, "Banco de dados", "Postgres 16 (RDS em produção)", "Schema único public com tenant_id.")
+ContainerQueue(redis, "Redis", "Redis 7.2 (ElastiCache em produção)", "Fila, sessões e cache.")
+ContainerDb(s3mock, "s3mock (somente dev)", "adobe/s3mock", "Substituto local do S3.")
+System_Ext(s3, "Amazon S3", "Guarda os anexos em produção.")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Canal principal dos lembretes.")
+System_Ext(twilio, "Twilio SMS", "Canal de fallback dos lembretes.")
+
+Container_Boundary(app, "Aplicação web (PHP 8.2-FPM, Laravel 10)") {
+    Component(painel, "Controllers do painel", "Laravel controllers, Blade", "app/Http/Controllers (AgendaController, AgendamentoController, PacienteController, ProfissionalController, ListaEsperaController, AnexoController) e Auth/LoginController. Rotas em routes/web.php.")
+    Component(api, "Controllers da API V1", "Laravel controllers, JSON", "app/Http/Controllers/Api/V1 (AuthController, HorarioController, AgendamentoController). Rotas em routes/api.php.")
+    Component(sanctum, "Autenticação Sanctum", "Laravel Sanctum, guard web", "Token da API emitido pelo AuthController da V1 para o Paciente; painel usa sessão (guard web, modelo User).")
+    Component(tenant, "IdentificarTenant e escopo de tenant", "Middleware, TenantContext, TenantScope", "app/Http/Middleware/IdentificarTenant.php define o TenantContext; app/Tenancy/TenantScope.php e BelongsToTenant.php filtram por tenant_id.")
+    Component(agenda, "Disponibilidade", "Classe PHP", "app/Agenda/Disponibilidade.php: horários livres, conflito de horário e dias bloqueados.")
+    Component(anexos, "ArmazenamentoAnexos", "Flysystem S3", "app/Anexos/ArmazenamentoAnexos.php: grava anexos e gera URL temporária de 10 min.")
+    Component(cripto, "HashCpf e casts cifrados", "Eloquent encrypted, HMAC", "app/Criptografia/HashCpf.php e casts encrypted em app/Models/Paciente.php e Agendamento.php.")
+    Component(models, "Models Eloquent", "Eloquent ORM", "app/Models: Agendamento, Paciente, Profissional, Servico, Anexo, Bloqueio, Disponibilidade, ListaEspera, User e Tenant.")
+    Component(evento, "AgendamentoStatusAlterado e listeners", "Eventos Laravel", "app/Events/AgendamentoStatusAlterado.php, disparado por Agendamento::alterarStatus; listeners RegistrarMudancaDeStatus e AvisarListaEspera em app/Listeners.")
+    Component(enfileirar, "EnfileirarLembretes", "Comando Artisan", "app/Console/Commands/EnfileirarLembretes.php: seleciona agendamentos das próximas 24 h e despacha jobs.")
+    Component(job, "EnviarLembreteAgendamento", "Job Laravel, fila notificacoes", "app/Jobs/EnviarLembreteAgendamento.php: relê o agendamento, envia o lembrete e grava lembrete_enviado_em.")
+    Component(fabrica, "FabricaDeCanais e CanalComFallback", "Classes PHP, CanalLembrete", "app/Lembretes/FabricaDeCanais.php monta os canais; CanalComFallback tenta WhatsApp e depois SMS.")
+    Component(wa, "WhatsAppCloud", "Laravel Http client", "app/Lembretes/Canais/WhatsAppCloud.php.")
+    Component(sms, "SmsTwilio", "Laravel Http client", "app/Lembretes/Canais/SmsTwilio.php.")
+}
+
+Rel(nginx, painel, "Requisições do painel", "FastCGI")
+Rel(nginx, api, "Requisições da API", "FastCGI")
+Rel(painel, tenant, "Passa pelo middleware tenant", "Middleware")
+Rel(api, sanctum, "Valida o token", "auth:sanctum")
+Rel(api, tenant, "Passa pelo middleware tenant", "Middleware")
+Rel(painel, models, "Consulta e grava", "Eloquent")
+Rel(api, models, "Consulta e grava", "Eloquent")
+Rel(painel, agenda, "Calcula horários", "Chamada PHP")
+Rel(api, agenda, "Verifica conflito", "Chamada PHP")
+Rel(painel, anexos, "Grava e baixa anexos", "Chamada PHP")
+Rel(models, tenant, "Aplica escopo", "Global scope")
+Rel(models, cripto, "Cifra campos", "Casts")
+Rel(models, evento, "Dispara evento", "Evento Laravel")
+Rel_D(models, postgres, "Lê e grava", "SQL/TCP 5432")
+Rel_D(anexos, s3, "Anexos (produção)", "HTTPS, S3 API")
+Rel_D(anexos, s3mock, "Anexos (dev)", "HTTP, S3 API")
+
+Rel(scheduler, enfileirar, "Executa", "Artisan")
+Rel(enfileirar, models, "Seleciona agendamentos", "Eloquent")
+Rel(enfileirar, redis, "Enfileira", "RESP/TCP 6379")
+Rel(worker, job, "Executa", "Fila")
+Rel(job, models, "Relê e grava lembrete_enviado_em", "Eloquent")
+Rel(job, fabrica, "Envia", "CanalLembrete")
+Rel(fabrica, wa, "1o canal", "Chamada PHP")
+Rel(fabrica, sms, "Fallback", "Chamada PHP")
+Rel(wa, whatsapp, "Envia lembrete", "HTTPS, Graph API")
+Rel(sms, twilio, "Envia SMS", "HTTPS, API REST")
+
+note bottom of fabrica
+  Com driver log (padrão) a fábrica usa
+  LogCanal, só de dev; não há envio real.
+end note
+
+Lay_D(painel, tenant)
+Lay_R(painel, api)
+Lay_D(api, sanctum)
+Lay_D(tenant, models)
+Lay_R(models, agenda)
+Lay_D(models, cripto)
+Lay_R(cripto, evento)
+Lay_R(enfileirar, job)
+Lay_D(job, fabrica)
+Lay_D(fabrica, wa)
+Lay_R(wa, sms)
+
+SHOW_LEGEND()
+@enduml
