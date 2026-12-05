@@ -23,11 +23,12 @@ Ordem das fontes e das partes, como foi feita:
 1. Enunciado do desafio, para gerar o inventário de requisitos e critérios de aceite.
 2. Inventário e enunciado, para gerar o plano de tarefas por fase.
 3. Conferência do ambiente: o commit base, o clone completo com histórico e a compilação de um C4 mínimo.
-4. Histórico git, atas, e-mail, Slack e postmortem em `contexto/`, junto com o código atual, para escrever as 16 ADRs, uma tarefa por vez. Cada ADR foi revisada antes de seguir. Ao final, uma conferência cruzada do conjunto (relações entre ADRs e coerência das frases com as fontes).
+4. Histórico git, atas, e-mail, Slack e postmortem em `contexto/`, junto com o código atual, para escrever as 15 ADRs, uma tarefa por vez. Cada ADR foi revisada antes de seguir. Ao final, uma conferência cruzada do conjunto (relações entre ADRs e coerência das frases com as fontes).
 5. Índice das ADRs: tabela, Mermaid das relações e lista dos candidatos que não viraram ADR, cada um julgado pela regra dos 3 Es (estrutural, evidente, estável).
 6. HLD do sistema no HEAD, conferido no código atual. O que não dá para provar no código está marcado como inferência, com a evidência, ou como "não registrado".
 7. Diagramas C4: o nível 1 primeiro, compilado cedo para pegar problema de ferramenta, depois os níveis 2 e 3.
 8. Este README, por último.
+9. Auditoria final: reexecutei os critérios de aceite num clone limpo, como o avaliador faria. Dela saíram o rebaixamento de uma ADR (o tenant da API pelo dono do token, que a ata e a ADR-013 já decidiam) e a renumeração das ADRs seguintes, que levou o conjunto de 16 para 15 ADRs. O README foi revisto depois disso.
 
 Cada tarefa seguia o mesmo ciclo: o implementador fazia, rodava os critérios de pronto, o revisor reexecutava tudo de forma independente e os achados voltavam como correção. Algumas tarefas (a ADR-001, a ADR-004 e a ADR-013, por exemplo) voltaram por esse caminho.
 
@@ -78,7 +79,7 @@ Formato: afirmação da IA | evidência que denunciou | correção.
 
 4. **Causa do disco cheio na ADR-003.** O rascunho dizia que o disco da VPS chegou a 85% "por causa de dumps antigos de backup". `contexto/slack/arquitetura.md`, linhas 68-71, só diz "tem dump velho lá, limpo hoje" e depois "52% agora": a causa do uso não é afirmada. Corrigi antes de salvar. Na conferência cruzada vi ainda que o "52%" é de 2020-05-11 (linha 71), e não de 2020-05-06 (linha 69).
 
-5. **"Primeiro e único registro" do token na ADR-014.** A IA tratou o commit `9356b12` (2022-07-12, "fix(api): tenant identificado pelo dono do token") como a única menção. A ata `contexto/atas/2022-05-20-reuniao-tenancy.md` já cita o token como intenção (linha 52, "ou do token, na API") e como ação (linha 81, "Ajustar API `/api/v1` e jobs para carregar o tenant"). Frase reescrita.
+5. **`9356b12` classificado como decisão nova.** Ao escrever as ADRs, a IA tratou o commit `9356b12` (2022-07-12, "fix(api): tenant identificado pelo dono do token") como uma decisão própria, com ADR e relação de emenda à de tenancy, e manteve a classificação mesmo depois de ver a ata de 2022-05-20 (`contexto/atas/2022-05-20-reuniao-tenancy.md`, linha 52: "ou do token, na API"). A auditoria final, feita sobre um clone limpo, mostrou que a ata (linha 52) e a Decisão da ADR-013 já decidiam o token, e que o commit tem prefixo `fix`: `git show 827b1b7` troca o middleware das rotas da API por um que lê o cabeçalho X-Clinica, e `git show 9356b12` remove esse middleware e volta ao token. Correção: a ADR foi removida, o caso virou candidato no índice, porque a decisão já era a da ADR-013, o episódio dos dois commits passou para a ADR-013 como fato do código, e as ADRs seguintes foram renumeradas (14 e 15).
 
 6. **Upgrade de Redis no índice.** O plano listava "upgrades Laravel/PHP/Postgres/Redis (`40d1dc9`, `c83bd4a`)". `git show 40d1dc9 -- composer.json` sobe PHP e Laravel e, no que toca Redis, só muda a biblioteca cliente `predis/predis` de ^2.0 para ^2.2, e `c83bd4a` só troca `postgres:15-alpine` por `postgres:16-alpine`. Nenhum dos dois muda o Redis servidor. A linha do índice cita só Laravel, PHP e Postgres.
 
@@ -90,8 +91,8 @@ Ordem de leitura sugerida: índice, ADRs, HLD, C4.
 
 | Arquivo | O que tem |
 | --- | --- |
-| `docs/adrs/README.md` | Porta de entrada: linha do tempo das 16 ADRs, diagrama Mermaid das relações entre elas e a lista dos candidatos avaliados que não viraram ADR, cada um com a justificativa pelos 3 Es. |
-| `docs/adrs/ADR-001-*.md` a `ADR-016-*.md` | Uma decisão por arquivo: contexto, opções, decisão, consequências e evidências (hashes e caminhos). O que as fontes não respondem fica em `Needs Input`. |
+| `docs/adrs/README.md` | Porta de entrada: linha do tempo das 15 ADRs, diagrama Mermaid das relações entre elas e a lista dos candidatos avaliados que não viraram ADR, cada um com a justificativa pelos 3 Es. |
+| `docs/adrs/ADR-001-*.md` a `ADR-015-*.md` | Uma decisão por arquivo: contexto, opções, decisão, consequências e evidências (hashes e caminhos). O que as fontes não respondem fica em `Needs Input`. |
 | `docs/HLD.md` | O sistema como está no HEAD: objetivo, arquitetura, componentes, fluxo, dados, interfaces, escalabilidade, segurança, observabilidade e riscos. Inferências e lacunas aparecem marcadas. |
 | `docs/c4/horalis-c1.puml` | C4 nível 1, contexto. |
 | `docs/c4/horalis-c2.puml` | C4 nível 2, containers. |
