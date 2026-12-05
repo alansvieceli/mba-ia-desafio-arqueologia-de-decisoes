@@ -5,7 +5,6 @@
 - **Relações:**
   - depends on [ADR-005](ADR-005-fila-redis-com-worker-dedicado.md)
   - amended by [ADR-014](ADR-014-whatsapp-com-fallback-para-sms.md)
-  - amended by [ADR-015](ADR-015-remocao-do-canal-de-email.md)
 
 ## Contexto
 
