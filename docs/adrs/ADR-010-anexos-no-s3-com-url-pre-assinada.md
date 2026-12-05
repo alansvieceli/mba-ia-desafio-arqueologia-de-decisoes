@@ -9,7 +9,7 @@
 
 Até então os anexos (exames e documentos enviados pela recepção) ficavam no disco local do servidor. Em 2021-08-10, Thiago Fonseca avisou que tinha subido, no fim do dia anterior, "a segunda instância da aplicação atrás do balanceador" (`contexto/slack/arquitetura.md`, linha 113), conforme a [ADR-009](ADR-009-migracao-para-aws.md). Marcos Teixeira relatou que a Clínica Movimento dizia que "o anexo sumiu": o exame que a recepção subiu de manhã dava 404 ao abrir, e ele só reproduzia o erro "uma vez sim uma vez não" (linhas 114 e 115).
 
-Juliana Prado explicou: "anexo vai pra storage/app/anexos, disco local do servidor. upload caiu numa instância e o download na outra" (linha 116). Rafael Lima pediu para tirar a segunda instância por enquanto (linha 119), e Thiago confirmou que voltaram para uma (linha 120). Na mesma conversa apareceu um segundo problema, de login, tratado separadamente na [ADR-011](ADR-011-sessoes-no-redis.md).
+Juliana Prado explicou que o anexo ia para o disco local do servidor, de modo que o upload caía numa instância e o download na outra (linha 116). Rafael Lima pediu para tirar a segunda instância por enquanto (linha 119), e Thiago confirmou que voltaram para uma (linha 120). Na mesma conversa apareceu um segundo problema, de login, tratado separadamente na [ADR-011](ADR-011-sessoes-no-redis.md).
 
 ## Opções consideradas
 
@@ -23,7 +23,7 @@ Os anexos passam a ser gravados em um bucket S3, e o download é feito por uma U
 
 A divisão do trabalho, na mesma conversa:
 
-- Thiago cria o bucket "com bloqueio de acesso público e criptografia, e uma role pra aplicação só com put/get nele" (linha 123), e o disco S3, com MinIO no compose de desenvolvimento, e "um comando pra copiar o que já tá em storage/app/anexos" (linha 125).
+- Thiago cria o bucket "com bloqueio de acesso público e criptografia, e uma role pra aplicação só com put/get nele" (linha 123), e o disco S3, com MinIO no compose de desenvolvimento, e um comando para copiar os anexos que já estavam no disco local (linha 125).
 - Juliana faz "o código do upload e do download" (linha 124).
 
 O que o código mostra, em ordem de data:
