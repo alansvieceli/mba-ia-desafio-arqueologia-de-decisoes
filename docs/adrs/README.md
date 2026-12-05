@@ -19,17 +19,16 @@ Decisões de arquitetura do sistema de agendamento, reconstruídas a partir do h
 | 011 | Sessões no Redis | Accepted | 2021-08-10 | [ADR-011-sessoes-no-redis.md](ADR-011-sessoes-no-redis.md) |
 | 012 | Criptografia de campos sensíveis | Accepted | 2022-05-04 | [ADR-012-criptografia-de-campos-sensiveis.md](ADR-012-criptografia-de-campos-sensiveis.md) |
 | 013 | Schema único com tenant_id e escopo global na aplicação | Accepted | 2022-05-20 | [ADR-013-schema-unico-com-tenant-id.md](ADR-013-schema-unico-com-tenant-id.md) |
-| 014 | Tenant da API identificado pelo dono do token | Accepted | 2022-07-12 | [ADR-014-tenant-da-api-pelo-dono-do-token.md](ADR-014-tenant-da-api-pelo-dono-do-token.md) |
-| 015 | WhatsApp como canal principal dos lembretes, com SMS de fallback | Accepted | 2023-09-12 | [ADR-015-whatsapp-com-fallback-para-sms.md](ADR-015-whatsapp-com-fallback-para-sms.md) |
-| 016 | Remoção do canal de e-mail dos lembretes | Accepted | 2023-12-05 | [ADR-016-remocao-do-canal-de-email.md](ADR-016-remocao-do-canal-de-email.md) |
+| 014 | WhatsApp como canal principal dos lembretes, com SMS de fallback | Accepted | 2023-09-12 | [ADR-014-whatsapp-com-fallback-para-sms.md](ADR-014-whatsapp-com-fallback-para-sms.md) |
+| 015 | Remoção do canal de e-mail dos lembretes | Accepted | 2023-12-05 | [ADR-015-remocao-do-canal-de-email.md](ADR-015-remocao-do-canal-de-email.md) |
 
 Por ano de decisão:
 
 - **2019**: ADR-001, ADR-002, ADR-003, ADR-004
 - **2020**: ADR-005, ADR-006
 - **2021**: ADR-007, ADR-008, ADR-009, ADR-010, ADR-011
-- **2022**: ADR-012, ADR-013, ADR-014
-- **2023**: ADR-015, ADR-016
+- **2022**: ADR-012, ADR-013
+- **2023**: ADR-014, ADR-015
 
 ## Relações entre as ADRs
 
@@ -48,9 +47,8 @@ flowchart LR
     ADR011["011 Sessões no Redis"]
     ADR012["012 Criptografia de campos sensíveis"]
     ADR013["013 Schema único com tenant_id e escopo global na aplicação"]
-    ADR014["014 Tenant da API identificado pelo dono do token"]
-    ADR015["015 WhatsApp como canal principal dos lembretes, com SMS de fallback"]
-    ADR016["016 Remoção do canal de e-mail dos lembretes"]
+    ADR014["014 WhatsApp como canal principal dos lembretes, com SMS de fallback"]
+    ADR015["015 Remoção do canal de e-mail dos lembretes"]
     ADR005 -->|supersedes| ADR004
     ADR006 -->|depends on| ADR005
     ADR007 -->|depends on| ADR001
@@ -60,10 +58,8 @@ flowchart LR
     ADR011 -->|depends on| ADR009
     ADR013 -->|supersedes| ADR002
     ADR013 -->|depends on| ADR012
-    ADR014 -->|amends| ADR013
-    ADR014 -->|depends on| ADR008
+    ADR014 -->|amends| ADR006
     ADR015 -->|amends| ADR006
-    ADR016 -->|amends| ADR006
 ```
 
 A seta parte da ADR que declara a relação e aponta para a ADR alvo. Cada relação aparece uma vez, no sentido declarado (`superseded by` e `amended by` são os pares reversos e não geram aresta própria).
@@ -92,4 +88,9 @@ Cada linha traz a evidência verificada no repositório e o critério que falha 
 | Correção do fuso dos lembretes | `81c9949` (2022-11-08); Slack `contexto/slack/geral.md:25-37` | estrutural | Correção de bug: o "agora" passou a ser calculado em PHP no fuso de cada clínica. Não muda a arquitetura. |
 | Feriados em configuração | `20ed8e7` (2019-10-16, `config/feriados.php`) | estrutural | Regra de negócio da agenda, sem efeito na forma do sistema. |
 | Log diário e depois stderr | `abd9fdd` (2019-08-20, `LOG_CHANNEL=daily`), `69b2887` (2021-05-11, `LOG_CHANNEL=stderr` no mesmo commit que mexe em `TrustProxies`) | estrutural | Configuração operacional de `.env.example`, sem registro de motivo em `contexto/`. |
-| "Próximos passos" de GraphQL e microsserviço | `docs/ARQUITETURA.md:69-70`, adicionado em `fd9a487` (2019-06-14) | evidente (e estável) | São intenções de um documento. Nenhum commit adiciona GraphQL (`git log --all -i -S graphql` só retorna `fd9a487`), e nenhuma fonte registra a decisão de adotá-los. |
+| "Próximos passos" de GraphQL e microsserviço | `docs/ARQUITETURA.md:69-70`, adicionado em `fd9a487` (2019-06-14) | evidente (e estável) | São intenções de um documento. Nenhum commit adiciona GraphQL (`git log --all -i -S graphql -- . ':!docs/adrs'` só retorna `fd9a487`; sem o filtro aparecem também os commits deste índice, que cita a palavra), e nenhuma fonte registra a decisão de adotá-los. |
+| Tenant da API pelo dono do token | `827b1b7` (2022-06-28, cabeçalho X-Clinica), `9356b12` (2022-07-12, "fix(api)"); `contexto/atas/2022-05-20-reuniao-tenancy.md:52` | estrutural (já decidida na ADR-013) | A decisão estrutural (tenant do usuário logado ou do token, na API) é a da ADR-013 (ata, linha 52); `9356b12` corrige a implementação de `827b1b7` e alinha o código à ata, sem decisão nova; o episódio está registrado na ADR-013. |
+
+### Caso de fronteira mantido como ADR
+
+A remoção do canal de e-mail (`5b4aca3`, 2023-12-05) virou a ADR-015. Pelos três critérios: é estrutural (elimina uma das implementações de `CanalLembrete` previstas na ADR-006), é evidente como fato (o commit remove só `app/Lembretes/Canais/EmailCanal.php`, mas o motivo não está registrado e fica como Needs Input) e é estável (o arquivo está ausente do HEAD desde então). A diferença para o tenant pelo token: ali a decisão já estava tomada na ata (linha 52) e o commit de correção só a implementou; aqui nenhuma fonte anterior decide a saída do e-mail, então o commit é o primeiro registro da decisão.
