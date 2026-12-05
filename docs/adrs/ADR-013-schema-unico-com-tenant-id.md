@@ -5,7 +5,6 @@
 - **Relações:**
   - supersedes [ADR-002](ADR-002-schema-por-clinica.md)
   - depends on [ADR-012](ADR-012-criptografia-de-campos-sensiveis.md)
-  - amended by [ADR-014](ADR-014-tenant-da-api-pelo-dono-do-token.md)
 
 ## Contexto
 
@@ -40,7 +39,9 @@ O que o código mostra:
 - `827b1b7` (2022-06-28, "refactor: remove schema por clínica") remove `TenantsMigrate`, `DefinirSchemaTenant` e `GerenciadorSchemas` e tira o middleware tenant.schema das rotas. O Slack #arquitetura registra em 2022-06-27 que a janela de sábado foi concluída, com contagens batendo em todas as tabelas (`contexto/slack/arquitetura.md`, linha 147).
 - `config/database.php` tem `search_path` igual a `public` na conexão do Postgres; essa configuração foi introduzida em `9cae2ef` (2022-09-13, upgrade para Laravel 9), e nenhum dos seis commits acima altera `config/database.php`.
 
-Alterações do commit `827b1b7` que a ata não menciona, registradas como fato do código: as rotas da API passam a usar um middleware novo, `app/Http/Middleware/IdentificarTenantPorCabecalho.php`, que lê o cabeçalho X-Clinica e busca a clínica pelo `slug`, e o login da API passa a definir o tenant no contexto a partir do campo `clinica` do pedido. Ver Needs Input e a [ADR-014](ADR-014-tenant-da-api-pelo-dono-do-token.md).
+Alterações do commit `827b1b7` que a ata não menciona, registradas como fato do código: as rotas da API passam a usar um middleware novo, `app/Http/Middleware/IdentificarTenantPorCabecalho.php`, que lê o cabeçalho X-Clinica e busca a clínica pelo `slug`, e o login da API passa a definir o tenant no contexto a partir do campo `clinica` do pedido. Ver Needs Input.
+
+Episódio posterior, registrado como fato do código: `9356b12` (2022-07-12, "fix(api): tenant identificado pelo dono do token") remove `app/Http/Middleware/IdentificarTenantPorCabecalho.php` e o apelido tenant.cabecalho do `app/Http/Kernel.php`, e as rotas da API passam a usar `auth:sanctum` seguido de `tenant`, o `IdentificarTenant`, que obtém o tenant de `tenant_id` do usuário autenticado. Isso é o que a ata já decide ("ou do token, na API", `contexto/atas/2022-05-20-reuniao-tenancy.md`, linha 52); a implementação voltou à decisão da ata e a Decisão desta ADR não muda. O mesmo commit acrescenta `test_paciente_do_app_nao_cancela_agendamento_de_outra_clinica` em `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`. A mensagem do commit não registra por que o cabeçalho havia sido usado antes nem o que motivou a correção.
 
 ## Divergência entre fontes
 
@@ -73,7 +74,7 @@ Esta ADR adota a ata: o motivo da escolha foi o tempo de migration e o estado mi
 
 ## Needs Input
 
-- O commit `827b1b7` trocou o middleware das rotas da API por um que identifica a clínica pelo cabeçalho X-Clinica, e a ata diz apenas "do token, na API" (linha 52). Por que o cabeçalho foi escolhido e como ele se relaciona com o token? Nenhuma fonte registra o motivo; a [ADR-014](ADR-014-tenant-da-api-pelo-dono-do-token.md) trata do tenant da API.
+- O commit `827b1b7` trocou o middleware das rotas da API por um que identifica a clínica pelo cabeçalho X-Clinica, e a ata diz apenas "do token, na API" (linha 52). Por que o cabeçalho foi escolhido e como ele se relaciona com o token? Nenhuma fonte registra o motivo; o episódio de `9356b12`, descrito na seção Decisão, mostra a volta ao token, mas não explica a escolha anterior.
 - A coluna `tenant_id` foi criada como nula em `08fab1a`. Foi uma escolha para a fase de cópia dos dados ou ficou assim em definitivo? A ata não diz.
 - Qual foi a redução de custo medida depois da migração, e a instância do RDS foi de fato reduzida? Slack e ata falam em queda ou possibilidade, sem valores.
 - Houve a revisão de usos de `DB::table` e `withoutGlobalScopes` que a ata exige, e onde ela foi registrada? Não há fonte.
@@ -81,9 +82,9 @@ Esta ADR adota a ata: o motivo da escolha foi o tempo de migration e o estado mi
 ## Evidências
 
 - Critério da data: a Data é a da reunião de 2022-05-20, primeiro registro da decisão (`contexto/atas/2022-05-20-reuniao-tenancy.md`, linha 5, opção "Escolhida" na linha 55). O Slack #arquitetura de 2022-05-20 12:30 apenas aponta para a ata (`contexto/slack/arquitetura.md`, linha 146). O primeiro commit da implementação, `396964c`, é de 2022-06-07.
-- Commits: `396964c` (2022-06-07), `e75b0d0` (2022-06-08), `08fab1a` (2022-06-09), `f60eb60` (2022-06-14), `f61f605` (2022-06-21), `827b1b7` (2022-06-28).
+- Commits: `396964c` (2022-06-07), `e75b0d0` (2022-06-08), `08fab1a` (2022-06-09), `f60eb60` (2022-06-14), `f61f605` (2022-06-21), `827b1b7` (2022-06-28), `9356b12` (2022-07-12).
 - Postmortem: `docs/postmortems/2022-04-12-deploy-travado.md`, linhas 11, 13, 17, 18, 42, 57, 58 e 80. Os números 5h30, 380 schemas e cerca de 50 s por schema vêm do arquivo; 5h17 e 8h20 são contas feitas nesta ADR sobre esses números.
 - Ata: `contexto/atas/2022-05-20-reuniao-tenancy.md`, linhas 5, 7, 12, 14 a 19, 21 a 62, 66 a 70 e 76 a 85.
 - Slack: `contexto/slack/geral.md`, linhas 103 e 104; `contexto/slack/arquitetura.md`, linhas 146 e 147; `contexto/LEIA-ME.md`.
-- Arquivos no repositório atual: `app/Tenancy/TenantScope.php`, `app/Tenancy/BelongsToTenant.php`, `app/Tenancy/TenantContext.php`, `app/Http/Middleware/IdentificarTenant.php`, `app/Http/Middleware/IdentificarTenantPorCabecalho.php`, `config/database.php`, `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`, `app/Console/Commands/CriptografarDadosPacientes.php`.
-- Arquivos removidos, só no histórico: `app/Console/Commands/TenantsMigrate.php`, `app/Http/Middleware/DefinirSchemaTenant.php`, `app/Tenancy/GerenciadorSchemas.php` (removidos em `827b1b7`) e `app/Console/Commands/UnificarSchemas.php` (criado em `f60eb60`, removido em `d7a7363`, 2022-08-09).
+- Arquivos no repositório atual: `app/Tenancy/TenantScope.php`, `app/Tenancy/BelongsToTenant.php`, `app/Tenancy/TenantContext.php`, `app/Http/Middleware/IdentificarTenant.php`, `config/database.php`, `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`, `app/Console/Commands/CriptografarDadosPacientes.php`.
+- Arquivos removidos, só no histórico: `app/Console/Commands/TenantsMigrate.php`, `app/Http/Middleware/DefinirSchemaTenant.php`, `app/Tenancy/GerenciadorSchemas.php` (removidos em `827b1b7`) e `app/Console/Commands/UnificarSchemas.php` (criado em `f60eb60`, removido em `d7a7363`, 2022-08-09) e `app/Http/Middleware/IdentificarTenantPorCabecalho.php` (criado em `827b1b7`, removido em `9356b12`).
