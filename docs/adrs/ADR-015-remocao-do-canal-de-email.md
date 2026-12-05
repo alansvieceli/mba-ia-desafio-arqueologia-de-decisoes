@@ -1,4 +1,4 @@
-# ADR-016: Remoção do canal de e-mail dos lembretes
+# ADR-015: Remoção do canal de e-mail dos lembretes
 
 - **Status:** Accepted
 - **Data:** 2023-12-05
@@ -9,7 +9,7 @@
 
 O e-mail foi o primeiro canal dos lembretes ([ADR-004](ADR-004-lembrete-por-email-sincrono.md)). Em 2020-03-10, Helena Duarte relatou no Slack #arquitetura que as clínicas diziam que o "paciente não lê e-mail" (`contexto/slack/arquitetura.md`, linha 46), e a [ADR-006](ADR-006-canal-de-lembrete-abstrato-com-sms.md) deixou o e-mail como uma implementação de `CanalLembrete` ao lado do SMS. Esse relato é só contexto: nenhuma fonte o liga à remoção de 2023.
 
-Em 2023-09-12, a [ADR-015](ADR-015-whatsapp-com-fallback-para-sms.md) trocou o canal único por uma lista ordenada, `['whatsapp', 'sms']`, em `config/lembretes.php`. Nesse commit (`16d93d2`), `app/Providers/AppServiceProvider.php` deixou de importar a classe de e-mail e a nova `app/Lembretes/FabricaDeCanais.php` só cria `whatsapp` e `sms`; qualquer outro nome lança `InvalidArgumentException`. A classe `app/Lembretes/Canais/EmailCanal.php` continuou no repositório, recebendo no mesmo commit o método `aceita`, mas, conforme `git grep EmailCanal 16d93d2`, nada mais a referenciava.
+Em 2023-09-12, a [ADR-014](ADR-014-whatsapp-com-fallback-para-sms.md) trocou o canal único por uma lista ordenada, `['whatsapp', 'sms']`, em `config/lembretes.php`. Nesse commit (`16d93d2`), `app/Providers/AppServiceProvider.php` deixou de importar a classe de e-mail e a nova `app/Lembretes/FabricaDeCanais.php` só cria `whatsapp` e `sms`; qualquer outro nome lança `InvalidArgumentException`. A classe `app/Lembretes/Canais/EmailCanal.php` continuou no repositório, recebendo no mesmo commit o método `aceita`, mas, conforme `git grep EmailCanal 16d93d2`, nada mais a referenciava.
 
 ## Opções consideradas
 
