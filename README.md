@@ -23,12 +23,12 @@ Ordem das fontes e das partes, como foi feita:
 1. Enunciado do desafio, para gerar o inventário de requisitos e critérios de aceite.
 2. Inventário e enunciado, para gerar o plano de tarefas por fase.
 3. Conferência do ambiente: o commit base, o clone completo com histórico e a compilação de um C4 mínimo.
-4. Histórico git, atas, e-mail, Slack e postmortem em `contexto/`, junto com o código atual, para escrever as 15 ADRs, uma tarefa por vez. Cada ADR foi revisada antes de seguir. Ao final, uma conferência cruzada do conjunto (relações entre ADRs e coerência das frases com as fontes).
+4. Histórico git, atas, e-mail, Slack e postmortem em `contexto/`, junto com o código atual, para escrever as 14 ADRs, uma tarefa por vez. Cada ADR foi revisada antes de seguir. Ao final, uma conferência cruzada do conjunto (relações entre ADRs e coerência das frases com as fontes).
 5. Índice das ADRs: tabela, Mermaid das relações e lista dos candidatos que não viraram ADR, cada um julgado pela regra dos 3 Es (estrutural, evidente, estável).
 6. HLD do sistema no HEAD, conferido no código atual. O que não dá para provar no código está marcado como inferência, com a evidência, ou como "não registrado".
 7. Diagramas C4: o nível 1 primeiro, compilado cedo para pegar problema de ferramenta, depois os níveis 2 e 3.
 8. Este README, por último.
-9. Auditoria final: reexecutei os critérios de aceite num clone limpo, como o avaliador faria. Dela saíram o rebaixamento de uma ADR (o tenant da API pelo dono do token, que a ata e a ADR-013 já decidiam) e a renumeração das ADRs seguintes, que levou o conjunto de 16 para 15 ADRs. O README foi revisto depois disso.
+9. Auditoria final: reexecutei os critérios de aceite num clone limpo, como o avaliador faria. Dela saíram o rebaixamento de uma ADR (o tenant da API pelo dono do token, que a ata e a ADR-013 já decidiam) e a renumeração das ADRs seguintes, que levou o conjunto de 16 para 15 decisões. Uma conferência posterior rebaixou também a remoção da classe de e-mail (código sem uso desde a ADR-014, que passou a registrar a saída do e-mail), e o conjunto ficou com 14 decisões. O README foi revisto depois disso.
 
 Cada tarefa seguia o mesmo ciclo: o implementador fazia, rodava os critérios de pronto, o revisor reexecutava tudo de forma independente e os achados voltavam como correção. Algumas tarefas (a ADR-001, a ADR-004 e a ADR-013, por exemplo) voltaram por esse caminho.
 
@@ -91,8 +91,8 @@ Ordem de leitura sugerida: índice, ADRs, HLD, C4.
 
 | Arquivo | O que tem |
 | --- | --- |
-| `docs/adrs/README.md` | Porta de entrada: linha do tempo das 15 ADRs, diagrama Mermaid das relações entre elas e a lista dos candidatos avaliados que não viraram ADR, cada um com a justificativa pelos 3 Es. |
-| `docs/adrs/ADR-001-*.md` a `ADR-015-*.md` | Uma decisão por arquivo: contexto, opções, decisão, consequências e evidências (hashes e caminhos). O que as fontes não respondem fica em `Needs Input`. |
+| `docs/adrs/README.md` | Porta de entrada: linha do tempo das 14 ADRs, diagrama Mermaid das relações entre elas e a lista dos candidatos avaliados que não viraram ADR, cada um com a justificativa pelos 3 Es. |
+| `docs/adrs/ADR-001-*.md` a `ADR-014-*.md` | Uma decisão por arquivo: contexto, opções, decisão, consequências e evidências (hashes e caminhos). O que as fontes não respondem fica em `Needs Input`. |
 | `docs/HLD.md` | O sistema como está no HEAD: objetivo, arquitetura, componentes, fluxo, dados, interfaces, escalabilidade, segurança, observabilidade e riscos. Inferências e lacunas aparecem marcadas. |
 | `docs/c4/horalis-c1.puml` | C4 nível 1, contexto. |
 | `docs/c4/horalis-c2.puml` | C4 nível 2, containers. |
